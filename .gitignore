@@ -3,9 +3,13 @@ node_modules/
 .env.local
 .expo/
 dist/
-ios/
-android/
+/ios/
+/android/
 credentials.json
 *.jks
 *.p12
 *.mobileprovision
+build/
+.gradle/
+.cxx/
+local.properties

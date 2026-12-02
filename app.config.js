@@ -20,5 +20,8 @@ module.exports = {
       },
     ],
   },
-  plugins: ["expo-dev-client", "expo-secure-store", "expo-web-browser"],
+  plugins: [
+    "expo-dev-client", "expo-secure-store", "expo-web-browser",
+    ...(process.env.CAPZERO_LOOPBACK_CA ? [["./plugins/loopback-api.js", {certificate: process.env.CAPZERO_LOOPBACK_CA}]] : []),
+  ],
 };

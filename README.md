@@ -2,6 +2,8 @@
 
 Sign a customer in using their system browser, return to the installed app through a verified HTTPS link, and fetch the customer identity from your own protected API.
 
+On Android, use a browser that supports verified HTTPS Auth Tab returns, such as Chrome 137 or later. The local Expo module in `modules/customer-auth-tab` uses AndroidX to receive the logout result. If a return is canceled or verification fails, the app keeps access disabled and lets the customer retry sign-out.
+
 ## Connect the application
 
 1. Create a workspace, finish MFA and install CapZero Auth. In Applications, register a development application with your HTTPS API resource, such as `https://api.example.com/api/me`. Use a callback you control for initial registration. Copy the issued hostname and client ID.
@@ -15,3 +17,9 @@ Sign a customer in using their system browser, return to the installed app throu
 Install Node.js 24 and run `npm ci`. Copy `.env.example` to `.env` and set the issuer, client ID and resource. Select your own bundle ID and Android package in `app.config.js`. Build and install with `npm run ios` or `npm run android`, then use the development client. Rebuild after an issuer or association change. This project uses secure device storage and the system browser. In an existing Expo app, install the dependencies in package.json, add the associated domains, Android intent filter and plugins from app.config.js, initialize native Web Crypto as in index.js, and import the session methods in src.
 
 Production has its own client, resource credential, permanent account hostname and verified sender. Build the production app with the production hostname and public client ID. Physical iOS builds need a provisioning profile with associated domains. Keep production signing material, the API credential, tokens and authentication logs out of the repository.
+
+## Run the API on your computer
+
+For an Android development client, serve your API on loopback using HTTPS and a certificate valid for `localhost`. Register its exact address, such as `https://localhost:34321/api/me`, and set `EXPO_PUBLIC_RESOURCE` to it. Set `CAPZERO_LOOPBACK_CA` to the path of your public CA certificate outside the checkout when running `npx expo prebuild --platform android`. Rebuild the development client. Only the Android debug build trusts that certificate for `localhost`.
+
+Use `adb reverse tcp:34321 tcp:34321` for the API and `adb reverse tcp:8081 tcp:8081` for Metro. Open the development server at `http://127.0.0.1:8081`. Remove the reverse mappings after testing. Keep the API private key on the computer.

@@ -2,6 +2,8 @@ import * as Auth from "expo-auth-session";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import * as Browser from "expo-web-browser";
+import { requireNativeModule } from "expo";
+import { Platform } from "react-native";
 import { checkDiscovery, idSubject, settings } from "./protocol.mjs";
 
 const config = () =>
@@ -146,13 +148,21 @@ export async function signOut() {
   )
     throw Error("Revocation is pending. Retry sign-out.");
   const address = new URL(d.endSessionEndpoint);
+  const state = Crypto.randomUUID();
+  address.searchParams.set("state", state);
   address.searchParams.set("id_token_hint", session.hint);
   address.searchParams.set("post_logout_redirect_uri", c.callback);
-  const result = await Browser.openAuthSessionAsync(address.href, c.callback, {
-    preferUniversalLinks: true,
-  });
-  if (result.type !== "success")
-    throw Error("Complete hosted sign-out, then return.");
+  let responseUrl;
+  if (Platform.OS === "android") {
+    responseUrl = await requireNativeModule("CustomerAuthTab").open(address.href, c.callback);
+  } else {
+    const result = await Browser.openAuthSessionAsync(address.href, c.callback, { preferUniversalLinks: true });
+    if (result.type !== "success") throw Error("Complete hosted sign-out, then return.");
+    responseUrl = result.url;
+  }
+  const returned = new URL(responseUrl);
+  if (returned.origin + returned.pathname !== c.callback || returned.searchParams.get("state") !== state)
+    throw Error("Unexpected sign-out return.");
   await SecureStore.deleteItemAsync(await key(c), protection);
   return "Signed out.";
 }
